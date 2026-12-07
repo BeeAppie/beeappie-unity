@@ -6,7 +6,7 @@
   <members>
     <member name="T:BeeAppie.Unity.Achievements">
       <summary>
-            Achievements that work offline (docs/plans/21-achievements-offline.md): <see cref="M:BeeAppie.Unity.Achievements.Unlock(System.String,System.Nullable{System.DateTimeOffset})" />, <see cref="M:BeeAppie.Unity.Achievements.Increment(System.String,System.Int32,System.Nullable{System.DateTimeOffset})" />
+            Achievements that work offline: <see cref="M:BeeAppie.Unity.Achievements.Unlock(System.String,System.Nullable{System.DateTimeOffset})" />, <see cref="M:BeeAppie.Unity.Achievements.Increment(System.String,System.Int32,System.Nullable{System.DateTimeOffset})" />
             and <see cref="M:BeeAppie.Unity.Achievements.SetProgress(System.String,System.Int32,System.Nullable{System.DateTimeOffset})" /> apply at once to a copy kept on the device and are sent in batches, each with the time it
             happened, when BeeAppie can be reached. <see cref="P:BeeAppie.Unity.Achievements.Current" /> reads the copy: the achievements with their wording in the
             device's language, the progress and the unlock dates, also offline. Nothing here throws.
@@ -196,6 +196,18 @@
             can then sign in with either.
             </summary>
     </member>
+    <member name="M:BeeAppie.Unity.BeeAppieClient.PreviewLinkIdentityAsync(System.String)">
+      <summary>
+            What linking the login would do: if it belongs to another player, their devices, logins and how many stored items
+            clash, for a confirm screen before <see cref="M:BeeAppie.Unity.BeeAppieClient.LinkIdentityAsync(System.String,System.Boolean)" /> with combine true.
+            </summary>
+    </member>
+    <member name="M:BeeAppie.Unity.BeeAppieClient.LinkIdentityAsync(System.String,System.Boolean)">
+      <summary>
+            Adds the login to the current player; with <paramref name="combine" />, a login that belongs to another player brings
+            that player here (their devices, purchases and data). Throws <c>combine_not_allowed</c> when the team turned it off.
+            </summary>
+    </member>
     <member name="M:BeeAppie.Unity.BeeAppieClient.UnlinkIdentityAsync(System.String)">
       <summary>Unlinks an account (<see cref="P:BeeAppie.Unity.User.Identities" />); the last one cannot be removed while signed in.</summary>
     </member>
@@ -254,6 +266,11 @@
             announcements, feedback, support chat, remote config and push tokens. Call <see cref="M:BeeAppie.Unity.BeeAppieSdk.Start(System.String,System.Action{BeeAppie.Unity.BeeAppieOptions})" /> once, from the main
             thread (e.g. in a bootstrap scene's <c>Awake</c>); everything else is here or on <see cref="P:BeeAppie.Unity.BeeAppieSdk.Client" />.
             Nothing is collected until the player agrees (<see cref="M:BeeAppie.Unity.BeeAppieSdk.SetConsentAsync(BeeAppie.Unity.Consent)" />).
+            </summary>
+      <summary>
+            One account on all the player's devices: store purchases reported to BeeAppie, devices added with a code, logins
+            combined. BeeAppie never checks the stores: the game reports what its own store code (e.g. Unity IAP) sees. There are no
+            ready-made screens for these in Unity: show the code and the confirm text in your own UI.
             </summary>
     </member>
     <member name="P:BeeAppie.Unity.BeeAppieSdk.Client">
@@ -548,6 +565,85 @@
             device forgets the days it kept for it and its opens are no longer counted. Kept on the device only: nothing is sent.
             </summary>
     </member>
+    <member name="M:BeeAppie.Unity.BeeAppieSdk.ReportPurchaseAsync(BeeAppie.Unity.ReportPurchaseRequest)">
+      <summary>
+            Reports a store purchase the game's store code saw: bought, restored, renewed, or ended (refunded, revoked: set
+            <see cref="P:BeeAppie.Unity.ReportPurchaseRequest.IsActive" /> false). BeeAppie gives its entitlement for as long as it lasts (plus the
+            grace days set in the dashboard), on every device of the player's account, so a purchase on one platform unlocks the
+            others; or only on the store's platform, if the entitlement is set so (<see cref="P:BeeAppie.Unity.Entitlements.HeldElsewhere" />
+            then tells the other devices). Say whether it is a subscription or bought once (<see cref="P:BeeAppie.Unity.ReportPurchaseRequest.Kind" />);
+            a subscription needs its expiry. Report only purchases that give ongoing access, not consumables such as coins.
+            Report it whenever the store tells you, e.g. at every launch for the active ones. Never throws: offline, it is
+            kept on the device and sent later. True when BeeAppie has it now (<see cref="P:BeeAppie.Unity.BeeAppieSdk.Entitlements" /> is then up to date).
+            </summary>
+    </member>
+    <member name="P:BeeAppie.Unity.BeeAppieSdk.Devices">
+      <summary>
+            The current player's devices (this one included), most recently used first, as of the last start, change or
+            <see cref="M:BeeAppie.Unity.BeeAppieSdk.RefreshCurrentUserAsync" />.
+            </summary>
+    </member>
+    <member name="P:BeeAppie.Unity.BeeAppieSdk.DeviceId">
+      <summary>This device's id at BeeAppie (one of <see cref="P:BeeAppie.Unity.BeeAppieSdk.Devices" />), once there is a player.</summary>
+    </member>
+    <member name="M:BeeAppie.Unity.BeeAppieSdk.RefreshCurrentUserAsync">
+      <summary>
+            Fetches the current player again (<see cref="P:BeeAppie.Unity.BeeAppieSdk.CurrentUser" />, <see cref="P:BeeAppie.Unity.BeeAppieSdk.Devices" />), e.g. while a code is shown, to see
+            the other device join. Never throws: false if BeeAppie could not be reached.
+            </summary>
+    </member>
+    <member name="M:BeeAppie.Unity.BeeAppieSdk.CreateDeviceCodeAsync">
+      <summary>
+            A code to show on this device, for another of the player's own devices to join this account: one use, 10 minutes.
+            Throws if BeeAppie cannot be reached, or with <c>device_pairing_off</c> when the game's team turned it off.
+            </summary>
+    </member>
+    <member name="M:BeeAppie.Unity.BeeAppieSdk.PreviewJoinAccountAsync(System.String)">
+      <summary>
+            What joining with the code typed on this device would do, to show before <see cref="M:BeeAppie.Unity.BeeAppieSdk.JoinAccountAsync(System.String)" />: the device
+            the code came from, the devices that move, the logins, and how many stored items clash. Changes nothing. Throws
+            <c>invalid_device_code</c> for a wrong, used or expired code.
+            </summary>
+    </member>
+    <member name="M:BeeAppie.Unity.BeeAppieSdk.JoinAccountAsync(System.String)">
+      <summary>
+            Joins the account the code came from: this device, and every other device of its player, become part of it, with
+            their progress, chats and purchases. Waiting purchase reports are sent first. For the player's own devices only: say
+            so on the screen.
+            </summary>
+    </member>
+    <member name="M:BeeAppie.Unity.BeeAppieSdk.RemoveDeviceAsync(System.String)">
+      <summary>
+            Takes a device out of the account (one of <see cref="P:BeeAppie.Unity.BeeAppieSdk.Devices" />): it starts again as a new player with nothing in it,
+            and the account keeps everything. This device too: then it continues as that new player. Throws <c>only_device</c>
+            for the only device of an account without a login.
+            </summary>
+    </member>
+    <member name="M:BeeAppie.Unity.BeeAppieSdk.PreviewLinkIdentityAsync(System.String)">
+      <summary>
+            What linking the login would do: if it belongs to another player, their devices, logins and how many stored items
+            clash, for a confirm screen before <see cref="M:BeeAppie.Unity.BeeAppieSdk.LinkIdentityAsync(System.String,System.Boolean)" /> with combine true.
+            </summary>
+    </member>
+    <member name="M:BeeAppie.Unity.BeeAppieSdk.LinkIdentityAsync(System.String,System.Boolean)">
+      <summary>
+            Adds the login to the current player; with <paramref name="combine" />, a login that belongs to another player brings
+            that player here (their devices, purchases and progress), e.g. Google Play Games and Game Center become one account.
+            Throws <c>combine_not_allowed</c> when the game's team turned combining off.
+            </summary>
+    </member>
+    <member name="M:BeeAppie.Unity.BeeAppieSdk.GetMergedCopiesAsync">
+      <summary>
+            Stored items (<see cref="P:BeeAppie.Unity.BeeAppieSdk.UserData" />) a merge kept aside because the account had the same key: the account's value
+            stayed. Show them so the player can pick (<see cref="M:BeeAppie.Unity.BeeAppieSdk.RestoreMergedCopyAsync(System.String)" />) or drop (<see cref="M:BeeAppie.Unity.BeeAppieSdk.DiscardMergedCopyAsync(System.String)" />).
+            </summary>
+    </member>
+    <member name="M:BeeAppie.Unity.BeeAppieSdk.RestoreMergedCopyAsync(System.String)">
+      <summary>Puts the kept-aside value back; the value it replaces is kept aside in its place (a swap).</summary>
+    </member>
+    <member name="M:BeeAppie.Unity.BeeAppieSdk.DiscardMergedCopyAsync(System.String)">
+      <summary>Deletes a kept-aside value for good.</summary>
+    </member>
     <member name="M:BeeAppie.Unity.BeeAppieSdk.GetSurveyAsync(System.String)">
       <summary>
             The survey <paramref name="key" /> if this install may be asked it now (live in the dashboard, for this platform and
@@ -619,20 +715,115 @@
     <member name="M:BeeAppie.Unity.ChatConnection.SendTypingAsync(System.String,System.Boolean)">
       <summary>Tells the team the player is (or stopped) typing. Only a hint: send it at most every few seconds.</summary>
     </member>
+    <member name="T:BeeAppie.Unity.Device">
+      <summary>One of the player's devices.</summary>
+    </member>
+    <member name="T:BeeAppie.Unity.PurchaseStore">
+      <summary>The store a purchase was made in.</summary>
+    </member>
+    <member name="T:BeeAppie.Unity.PurchaseKind">
+      <summary>What was bought: a renewing subscription, or something bought once.</summary>
+    </member>
+    <member name="F:BeeAppie.Unity.PurchaseKind.Subscription">
+      <summary>Renews until cancelled: has an expiry, which each later report moves on.</summary>
+    </member>
+    <member name="F:BeeAppie.Unity.PurchaseKind.OneTime">
+      <summary>Bought once: with no expiry it lasts for good (until refunded); with one it is a fixed-term pass, never extended.</summary>
+    </member>
+    <member name="T:BeeAppie.Unity.ReportPurchaseRequest">
+      <summary>
+            What the game's own store code (e.g. Unity IAP) says about one purchase. BeeAppie gives the player
+            <see cref="P:BeeAppie.Unity.ReportPurchaseRequest.Entitlement" /> while it is active, plus the entitlement's grace days, on every device of the account (or only
+            on the store's platform, if the entitlement is set so). Not verified with the stores. Report only purchases that give
+            ongoing access, not consumables such as coins.
+            </summary>
+    </member>
+    <member name="P:BeeAppie.Unity.ReportPurchaseRequest.Entitlement">
+      <summary>The entitlement the purchase gives, e.g. "premium"; it must exist in the dashboard.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.ReportPurchaseRequest.ProductId">
+      <summary>The store's product id.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.ReportPurchaseRequest.TransactionId">
+      <summary>
+            What stays the same across renewals: Google Play's purchase token, the App Store's original transaction id. The same
+            purchase reported by another player moves to them.
+            </summary>
+    </member>
+    <member name="P:BeeAppie.Unity.ReportPurchaseRequest.ExpiresAt">
+      <summary>When the current period ends, as the store says; null for a purchase that never expires. A subscription needs one.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.ReportPurchaseRequest.Kind">
+      <summary>A subscription or bought once. Null: worked out from <see cref="P:BeeAppie.Unity.ReportPurchaseRequest.ExpiresAt" /> (none: bought once, for good; else a subscription).</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.ReportPurchaseRequest.IsActive">
+      <summary>False once the store says it ended early (refunded, revoked): the entitlement ends at once.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.ReportPurchaseRequest.Sandbox">
+      <summary>A sandbox or test purchase: kept apart in the dashboard.</summary>
+    </member>
+    <member name="T:BeeAppie.Unity.DeviceCode">
+      <summary>A code that adds another of the player's own devices to their account: shown here, typed there. One use, 10 minutes.</summary>
+    </member>
+    <member name="F:BeeAppie.Unity.DeviceCode.Length">
+      <summary>The number of letters and digits in a code (dashes and spaces don't count).</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.DeviceCode.Code">
+      <summary>Shown as XXXX-XXXX; dashes, spaces and case don't matter when typed.</summary>
+    </member>
+    <member name="T:BeeAppie.Unity.MergePreview">
+      <summary>What joining with a code, or linking a login with combine, would do: for the confirm screen. Changes nothing.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.MergePreview.Account">
+      <summary>The account that stays: the one the code came from, or the current player when linking.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.MergePreview.Joining">
+      <summary>The player that joins it and goes: this device's when joining with a code.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.MergePreview.AlreadyTogether">
+      <summary>The device is already part of the account: joining changes nothing.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.MergePreview.ConflictingItems">
+      <summary>Stored items both have under the same key: the account's stay, the joining player's are kept aside.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.MergeSide.CodeDevice">
+      <summary>The device the code came from (for <see cref="P:BeeAppie.Unity.MergePreview.Account" />), to name it.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.MergeSide.Logins">
+      <summary>The player's logins, emails masked. Empty: no login.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.MergeDevice.DisplayName">
+      <summary>
+            A name to show: the model as a person knows it ("iPhone" for "iPhone17,1", "Android emulator" for an emulator),
+            else the platform.
+            </summary>
+    </member>
+    <member name="T:BeeAppie.Unity.MergedCopy">
+      <summary>A stored item (user data) that lost to the account's own in a merge, kept so the player can get it back.</summary>
+    </member>
     <member name="T:BeeAppie.Unity.Entitlement">
       <summary>
-            An entitlement the current player has from BeeAppie, e.g. "pro". One way to have access, next to the game's own store
+            An entitlement the current player has from BeeAppie, e.g. "premium". One way to have access, next to the game's own store
             purchases: check both, and never take away what a store purchase gives because BeeAppie does not list it.
             </summary>
     </member>
     <member name="P:BeeAppie.Unity.Entitlement.ExpiresAt">
       <summary>Null: for good. It stops counting at this time, also offline.</summary>
     </member>
+    <member name="T:BeeAppie.Unity.HeldElsewhere">
+      <summary>
+            An entitlement the player's account has from a purchase in another platform's store, which this device doesn't get: the
+            entitlement counts purchases only on the store's platform (a setting in the dashboard). Not access.
+            </summary>
+    </member>
+    <member name="P:BeeAppie.Unity.HeldElsewhere.Stores">
+      <summary>The stores of the purchases that give it there. A store this version doesn't know is left out.</summary>
+    </member>
     <member name="T:BeeAppie.Unity.Entitlements">
       <summary>
             The current player's entitlements from BeeAppie, as of <see cref="P:BeeAppie.Unity.Entitlements.FetchedAt" />: the last ones fetched, also offline
             (kept on the device). They add to the game's store purchases:
-            <c>isPro = store.Owns("pro") || BeeAppieSdk.HasEntitlement("pro")</c>.
+            <c>isPremium = store.Owns("premium") || BeeAppieSdk.HasEntitlement("premium")</c>.
             </summary>
     </member>
     <member name="P:BeeAppie.Unity.Entitlements.FetchedAt">
@@ -650,9 +841,19 @@
     <member name="M:BeeAppie.Unity.Entitlements.Has(System.String)">
       <summary>Whether the player has it now from BeeAppie.</summary>
     </member>
+    <member name="P:BeeAppie.Unity.Entitlements.HeldElsewhere">
+      <summary>
+            The entitlements the player's account has from a purchase in another platform's store, which this device doesn't
+            get (the entitlement counts purchases only on the store's platform). Not access, only a way to say e.g. "You
+            subscribed on Android: subscribe here too, or play it there". Empty when every device counts purchases.
+            </summary>
+    </member>
+    <member name="M:BeeAppie.Unity.Entitlements.IsHeldElsewhere(System.String)">
+      <summary>Whether the player has it on another platform only (<see cref="P:BeeAppie.Unity.Entitlements.HeldElsewhere" />): false when they have it here, or nowhere.</summary>
+    </member>
     <member name="T:BeeAppie.Unity.Feedback">
       <summary>
-            Feedback that survives offline (docs/plans/22-languages-and-offline-sends.md): <see cref="M:BeeAppie.Unity.Feedback.SendAsync(BeeAppie.Unity.FeedbackCategory,System.String,System.Nullable{System.Int32})" /> keeps the message
+            Feedback that survives offline: <see cref="M:BeeAppie.Unity.Feedback.SendAsync(BeeAppie.Unity.FeedbackCategory,System.String,System.Nullable{System.Int32})" /> keeps the message
             on the device first, then sends it, now or as soon as BeeAppie can be reached. The team sees when it was written. Kept
             at most <see cref="F:BeeAppie.Unity.Feedback.MaxAgeDays" /> days. Sending creates the player, as feedback always has (replies reach them). Nothing
             here throws. <c>Client.SubmitFeedbackAsync</c> stays for games that want the server's answer.
@@ -685,7 +886,7 @@
     </member>
     <member name="T:BeeAppie.Unity.Leaderboards">
       <summary>
-            Leaderboard scores that survive offline (docs/plans/22-languages-and-offline-sends.md): <see cref="M:BeeAppie.Unity.Leaderboards.SubmitScore(System.String,System.Double,System.Nullable{System.DateTimeOffset})" /> keeps
+            Leaderboard scores that survive offline: <see cref="M:BeeAppie.Unity.Leaderboards.SubmitScore(System.String,System.Double,System.Nullable{System.DateTimeOffset})" /> keeps
             the score on the device with the time it was made and sends it, in batches, as soon as BeeAppie can be reached (from the
             SDK's tick, and on resume). It counts in the season running when it was made, if it arrives at most 7 days late. Nothing
             here throws. Sending creates the player, as submitting a score always has: a leaderboard shows the player's name.
@@ -789,6 +990,15 @@
       <summary>
             The player does not want the game's team to start conversations with them (see
             <see cref="M:BeeAppie.Unity.BeeAppieSdk.SetTeamChatsAllowedAsync(System.Boolean)" />). They can still start one, and get the team's replies in it.
+            </summary>
+    </member>
+    <member name="P:BeeAppie.Unity.User.Devices">
+      <summary>The player's devices, this one included.</summary>
+    </member>
+    <member name="P:BeeAppie.Unity.User.IsPaired">
+      <summary>
+            Another device joined the player with a code (<see cref="M:BeeAppie.Unity.BeeAppieSdk.JoinAccountAsync(System.String)" />): an account across devices
+            even without a login, so it can store user data as a signed-in player can.
             </summary>
     </member>
     <member name="T:BeeAppie.Unity.UserIdentity">
@@ -1147,7 +1357,7 @@
     </member>
     <member name="T:BeeAppie.Unity.RemoteContent">
       <summary>
-            Remote content (docs/plans/20-remote-content.md): collections of JSON items the game's team writes in the dashboard
+            Remote content: collections of JSON items the game's team writes in the dashboard
             (levels, tips, word lists…), downloaded only when the game asks with <see cref="M:BeeAppie.Unity.RemoteContent.GetAsync``1(System.String,System.Nullable{System.TimeSpan},System.Boolean)" />: everything the first
             time, then only what changed. A copy is kept on the device, so it works offline. Needs no player and no consent. Nothing
             here throws. Use it from the main thread, as the rest of the SDK.

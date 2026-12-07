@@ -4,21 +4,23 @@ Users, sign-in, analytics, sessions, error reports, leaderboards, achievements, 
 chat, remote config, remote content and push tokens for Unity games, without a backend of your own. Unity 2021.3 and
 later, on iOS, Android, Windows, macOS and Linux.
 
+**Try it first:** a sample project with every feature in one screen (the package's Quickstart sample is the short version), in [BeeAppie/samples](https://github.com/BeeAppie/samples/tree/main/unity). It asks for your app's test key when it opens.
+
 ## Install
 
 In Unity: **Window → Package Manager → + → Add package from git URL…**, and enter
 
 ```
-https://github.com/beeappie/beeappie-unity.git#1.0.1
+https://github.com/beeappie/beeappie-unity.git#1.1.0
 ```
 
 (Unity needs Git installed for this.) Or add it to `Packages/manifest.json`:
 
 ```json
-"com.beeappie.sdk": "https://github.com/beeappie/beeappie-unity.git#1.0.1"
+"com.beeappie.sdk": "https://github.com/beeappie/beeappie-unity.git#1.1.0"
 ```
 
-Without Git: download `com.beeappie.sdk-1.0.1.tgz` from the
+Without Git: download `com.beeappie.sdk-1.1.0.tgz` from the
 [release](https://github.com/beeappie/beeappie-unity/releases), put it in your project (e.g. in a `Packages/BeeAppie`
 folder you commit), and use **+ → Add package from tarball…**. To update, change the version after `#` (or add the new
 file).
@@ -281,10 +283,37 @@ BeeAppieSdk.EntitlementsChanged += e => isPro = store.Owns("pro") || e.Has("pro"
 await BeeAppieSdk.RefreshEntitlementsAsync(); // e.g. on "Restore purchases"; fetched at start and when the game resumes
 ```
 
+## Purchases on every device
+
+A purchase in one store unlocks the player's other devices. Report what your store code sees (at launch, after buying,
+after Restore purchases, and when it is refunded) and BeeAppie gives the entitlement to the player's account; their other
+devices join that account with a code, or by signing in. Reports are **not verified with the stores** (they are capped,
+shown on the player's page and revocable); the entitlement lasts until the purchase's end plus its grace days (7 by default).
+Say whether it is a subscription (with its end date) or bought once; report only purchases that give ongoing access, not
+consumables. Each entitlement counts purchases on every device (default) or only on the store's platform: elsewhere it is
+then in `Entitlements.HeldElsewhere`, never access, so the app can say where the player has it.
+
+```csharp
+await BeeAppieSdk.ReportPurchaseAsync(new ReportPurchaseRequest // never throws; offline, it is sent later
+{
+    Entitlement = "premium", Store = PurchaseStore.GooglePlay, ProductId = "game.premium",
+    TransactionId = product.transactionID, Kind = PurchaseKind.OneTime, ExpiresAt = null, IsActive = true // bought once, for good
+});
+
+// No ready-made screen in Unity; your own with:
+var code = await BeeAppieSdk.CreateDeviceCodeAsync();               // on the device whose account stays
+var preview = await BeeAppieSdk.PreviewJoinAccountAsync(typedCode); // on the other one: show, then confirm
+await BeeAppieSdk.JoinAccountAsync(typedCode);
+```
+
+The device showing the code is the account that stays; the one typing it joins with its data, chats and purchases. Where
+both had the same item, the account's stays and the other is kept aside (`GetMergedCopiesAsync()`), never deleted. See
+[Purchases on every device](https://beeappie.com/docs#every-platform).
+
 ## User data
 
-Small JSON objects your game stores for each **signed-in** player (save slots, progress, settings, unlocked items), the same
-on all their devices and back after a reinstall. Turn on **User data** in the app's settings in the dashboard (paid
+Small JSON objects your game stores for each **signed-in** player or account joined with a code (save slots, progress, settings, unlocked
+items), the same on all their devices and back after a reinstall. Turn on **User data** in the app's settings in the dashboard (paid
 plans). Reads come from the copy on the device, so they work offline; writes apply at once and are sent when BeeAppie
 can be reached (last write wins). Writes made before the player signs in wait and are sent once they do.
 
