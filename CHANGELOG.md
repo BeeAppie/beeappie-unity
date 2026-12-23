@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1
+
+- Fixed: on Android phones whose system describes itself in more than 50 characters (a Pixel 8 Pro on Android 17, for example), and for
+  players whose language has no two-letter code (Filipino), no player could be created.
+- `BeeAppieSdk.Start` holds up the game less: reading the saved player and the first use of the JSON library now happen on
+  another thread (154 ms → 67 ms on a Pixel 8 Pro).
+- Fixed: calling `EnsureStartedAsync` while BeeAppie was starting could count the game's open twice.
+- Fixed: an error report BeeAppie refuses no longer keeps the ones after it from being sent.
+
 ## 1.2.0
 
 - Fixed: with **Managed Stripping Level** Low, Medium or High, Unity removed code BeeAppie reads its data with, so no player could be
