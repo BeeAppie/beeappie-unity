@@ -11,16 +11,16 @@ later, on iOS, Android, Windows, macOS and Linux.
 In Unity: **Window → Package Manager → + → Add package from git URL…**, and enter
 
 ```
-https://github.com/beeappie/beeappie-unity.git#1.1.0
+https://github.com/beeappie/beeappie-unity.git#1.2.0
 ```
 
 (Unity needs Git installed for this.) Or add it to `Packages/manifest.json`:
 
 ```json
-"com.beeappie.sdk": "https://github.com/beeappie/beeappie-unity.git#1.1.0"
+"com.beeappie.sdk": "https://github.com/beeappie/beeappie-unity.git#1.2.0"
 ```
 
-Without Git: download `com.beeappie.sdk-1.1.0.tgz` from the
+Without Git: download `com.beeappie.sdk-1.2.0.tgz` from the
 [release](https://github.com/beeappie/beeappie-unity/releases), put it in your project (e.g. in a `Packages/BeeAppie`
 folder you commit), and use **+ → Add package from tarball…**. To update, change the version after `#` (or add the new
 file).
@@ -75,6 +75,25 @@ memory and whether Unity reported it low, free storage, where it was installed f
 was the Editor, an emulator or a likely rooted or modified build. On Android the build number is the bundle version code; on
 iOS and desktops Unity can't read it, so set it: `o.AppBuild = "57"` (e.g. from `PlayerSettings.iOS.buildNumber` at build
 time).
+
+### Native crashes and freezes (Android)
+
+On Android 11 and later, crashes in native code (your C# compiled by IL2CPP, the engine, a plugin) and freezes Android closed
+the game for (ANRs) are reported too, at the next launch, with the steps before them. A native crash has its stack from
+Android 12. On other platforms BeeAppie reports C# exceptions only. `o.CaptureErrors = false` turns all of it off.
+
+To see function names instead of addresses, give your builds the app's upload key (`bu_…`, from **Crash reports › Readable
+crashes** in the dashboard; paid plans): a line `com.your.game = bu_…` in `~/.beeappie/upload-keys`, or
+`BEEAPPIE_UPLOAD_KEY` in a build server's environment. Never in the project. Every Android IL2CPP build that isn't a
+development build then uploads the function names of the game and of the engine, once each: only names and positions, never
+your code. A missing key or a failed upload never fails the build. (Not for exported Gradle projects.)
+
+### Managed code stripping
+
+BeeAppie works at every **Managed Stripping Level**: the package tells Unity's linker what to keep, with nothing to add to
+your `link.xml`. Classes of your own that you read with BeeAppie (`Content.GetAsync<Level>`, `UserData.Get<SaveSlot>`) are
+yours to keep: from level Low up, mark them and their members `[UnityEngine.Scripting.Preserve]` or add them to your `link.xml`, or
+their fields can arrive empty.
 
 ## Players and sign-in
 

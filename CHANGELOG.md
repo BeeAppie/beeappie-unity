@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0
+
+- Fixed: with **Managed Stripping Level** Low, Medium or High, Unity removed code BeeAppie reads its data with, so no player could be
+  created and most features failed ("Unable to find a constructor to use for type…"). The package now tells Unity what to keep.
+- Android: crashes in native code (IL2CPP, the engine, plugins) and freezes (ANRs) are reported at the next launch, with the
+  steps before them, on Android 11 and later (a native crash's stack from Android 12).
+- Android IL2CPP builds upload their function names when the build has your app's upload key, so native crashes show
+  names instead of addresses (paid plans).
+
 ## 1.1.0
 
 - Purchases on every device: `BeeAppieSdk.ReportPurchaseAsync` tells BeeAppie about a purchase your game's own store code

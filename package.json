@@ -1,11 +1,11 @@
 {
   "name": "com.beeappie.sdk",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "displayName": "BeeAppie",
   "description": "Users, sign-in, analytics, sessions, error reports, leaderboards, achievements, polls, announcements, feedback, support chat, remote config, remote content and push tokens for Unity games, without a backend of your own.",
   "unity": "2021.3",
   "documentationUrl": "https://beeappie.com/sdks#unity",
-  "keywords": ["backend", "leaderboards", "achievements", "analytics", "remote-config", "crash-reporting", "support-chat"],
+  "keywords": ["backend", "game-backend", "leaderboards", "achievements", "player-data", "analytics", "remote-config", "crash-reporting", "support-chat"],
   "author": { "name": "BeeAppie", "url": "https://beeappie.com" },
   "license": "SEE LICENSE IN LICENSE.md",
   "licensesUrl": "https://beeappie.com/sdk-license",

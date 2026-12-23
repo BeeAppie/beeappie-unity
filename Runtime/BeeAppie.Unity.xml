@@ -236,7 +236,10 @@
             </summary>
     </member>
     <member name="P:BeeAppie.Unity.BeeAppieOptions.CaptureErrors">
-      <summary>Reports exceptions nobody caught (Unity logs them and carries on), with the steps before. On by default.</summary>
+      <summary>
+            Reports exceptions nobody caught (Unity logs them and carries on), with the steps before; on Android 11 and later also
+            crashes in native code (IL2CPP, the engine, plugins) and freezes (ANRs), at the next launch. On by default.
+            </summary>
     </member>
     <member name="P:BeeAppie.Unity.BeeAppieOptions.SessionActivityInterval">
       <summary>
